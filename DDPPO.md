@@ -74,6 +74,40 @@
 ### run_distributed_ddppo(config_dict, cuda_ranks)
 - **作用**: 多进程入口；设定 `CUDA_VISIBLE_DEVICES`，为每个 rank 启动 `ddppo_worker`
 
+## 优势过滤（EWMA）示意
+
+- **目的**: 在每个 rollout 段内，对优势的绝对值做指数滑动最大值的估计（EWMA of max |A|），并用比例阈值过滤掉过小的优势样本，减少噪声更新。
+- **记号**: `A_max_ewma = beta * A_max + (1 - beta) * A_max_ewma`，阈值 `eta = advantage_filter_threshold * A_max_ewma`。
+
+```python
+# 输入：advantages: [T, B, M]
+# 超参：beta (默认0.25), advantage_filter_threshold (默认0.01)
+# 状态：A_max_ewma（跨段累积的滑动统计，初始为None）
+
+A_max = torch.max(torch.abs(advantages)).item()
+if A_max_ewma is None:
+    A_max_ewma = A_max
+else:
+    A_max_ewma = beta * A_max + (1 - beta) * A_max_ewma
+
+eta = advantage_filter_threshold * A_max_ewma
+keep_mask = (torch.abs(advantages) >= eta)  # [T, B, M]
+cand_idx = keep_mask.nonzero(as_tuple=False)  # 至少包含 (t,b,m)
+
+if cand_idx.numel() == 0:
+    # 本段无可用样本，直接进入下一段
+    pass
+else:
+    # 从 cand_idx 中随机采样 batch_size_per_gpu 个样本（不足放回）
+    # 组装 PPO 更新所需的 (old_logp, advantages, returns, agent_idx, features)
+    # 进入策略与价值网络的优化步骤
+    ...
+```
+- **调参建议**:
+  - 提升 `advantage_filter_threshold` 会更激进地丢弃小优势，稳定但学习变慢。
+  - 降低 `beta` 会让 EWMA 更接近“最大值”的短期波动，对阈值更敏感。
+
+
 ## 张量形状与缓存
 - `states_buffer`: (T+1, B, M, S)
 - `rewards_buffer/dones_buffer/values_buffer/old_log_probs_buffer`: (T, B, M)
@@ -114,44 +148,10 @@ run_distributed_ddppo(cfg, ranks)
 - **优势过滤无样本**: 本段 `cand_idx` 为空时会跳段，可适当降低阈值或增大段长
 - **显存不足**: 降低 `B/M/rollout_length/batch_size_per_gpu` 或网络维度
 
-## 优势过滤（EWMA）示意与伪代码
 
-- **目的**: 在每个 rollout 段内，对优势的绝对值做指数滑动最大值的估计（EWMA of max |A|），并用比例阈值过滤掉过小的优势样本，减少噪声更新。
-- **记号**: `A_max_ewma = beta * A_max + (1 - beta) * A_max_ewma`，阈值 `eta = advantage_filter_threshold * A_max_ewma`。
-
-```python
-# 输入：advantages: [T, B, M]
-# 超参：beta (默认0.25), advantage_filter_threshold (默认0.01)
-# 状态：A_max_ewma（跨段累积的滑动统计，初始为None）
-
-A_max = torch.max(torch.abs(advantages)).item()
-if A_max_ewma is None:
-    A_max_ewma = A_max
-else:
-    A_max_ewma = beta * A_max + (1 - beta) * A_max_ewma
-
-eta = advantage_filter_threshold * A_max_ewma
-keep_mask = (torch.abs(advantages) >= eta)  # [T, B, M]
-cand_idx = keep_mask.nonzero(as_tuple=False)  # 至少包含 (t,b,m)
-
-if cand_idx.numel() == 0:
-    # 本段无可用样本，直接进入下一段
-    pass
-else:
-    # 从 cand_idx 中随机采样 batch_size_per_gpu 个样本（不足放回）
-    # 组装 PPO 更新所需的 (old_logp, advantages, returns, agent_idx, features)
-    # 进入策略与价值网络的优化步骤
-    ...
-```
-
-- **调参建议**:
-  - 提升 `advantage_filter_threshold` 会更激进地丢弃小优势，稳定但学习变慢。
-  - 降低 `beta` 会让 EWMA 更接近“最大值”的短期波动，对阈值更敏感。
 
 ## 分布式训练时序（Mermaid）
-
 ```mermaid
-documentation
 sequenceDiagram
     autonumber
     participant Main as Main Process
