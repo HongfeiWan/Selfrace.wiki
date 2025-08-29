@@ -31,9 +31,10 @@ Selfrace是一个基于深度强化学习的自动驾驶系统，专注于多智
 - [Observation](Observation) - 观测生成模块
 
 ### DDPPO训练核心模块
-
-
-
+- [Network](Network) - 策略/值函数网络与特征编码
+- [DDPPO](DDPPO) - 分布式PPO训练框架与流程
+   
+   
 ### 开发指南
 - [API参考](API-Reference) - 详细的API文档
 - [配置指南](Configuration-Guide) - default_config配置文件说明
