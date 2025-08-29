@@ -17,6 +17,7 @@ Selfrace是一个基于深度强化学习的自动驾驶系统，专注于多智
 ## 快速导航
 
 ### 核心模块
+- [Preprocessor](Preprocessor) - 地图预处理模块
 - [RandomizeComponents](RandomizeComponents) - 随机参数采样模块
 - [RoadNetwork](RoadNetwork) - 道路网络管理模块
 - [RewardCalculator](RewardCalculator) - 奖励计算模块
