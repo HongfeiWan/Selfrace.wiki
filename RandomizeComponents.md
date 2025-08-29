@@ -2,7 +2,7 @@
 
 ## 概述
 
-RandomizeComponents 是 GIGAFLOW 项目中的随机参数采样模块，负责为仿真环境中的车辆和智能体生成各种随机参数。该模块包含三个主要的采样器类：DrivingStyleSampler、RewardParameterSampler 和 VehicleParameterSampler，分别用于采样车辆行驶风格、奖励计算参数和车辆物理参数。
+RandomizeComponents 是 Selfrace 项目中的随机参数采样模块，负责为仿真环境中的车辆和智能体生成各种随机参数。该模块包含三个主要的采样器类：DrivingStyleSampler、RewardParameterSampler 和 VehicleParameterSampler，分别用于采样车辆行驶风格、奖励计算参数和车辆物理参数。
 
 ## 模块特性
 
@@ -19,6 +19,14 @@ RandomizeComponents 是 GIGAFLOW 项目中的随机参数采样模块，负责�
 **功能**: 车辆行驶风格抽样器，从混合均匀分布中采样车辆控制参数
 
 **说明**: 从混合均匀分布 X(a) = 0.5U(a-1,1) + 0.5U(1,a) 中采样 Cthrottle、Csteer 和 Cacc，其中 a > 1，用于生成不同的车辆行驶风格。
+
+Cthrottle 范围: [0.250, 1.250]
+
+Csteer 范围: [0.250, 1.250]
+
+Cacc 范围: [0.500, 1.500]
+
+Cvel 范围: [0.500, 1.500]
 
 #### 主要方法
 
@@ -65,6 +73,8 @@ RandomizeComponents 是 GIGAFLOW 项目中的随机参数采样模块，负责�
 
 **说明**: 该类负责管理所有与奖励计算相关的随机参数采样，支持从配置文件中加载参数范围。
 
+![DrivingStyleSampler](https://github.com/HongfeiWan/Selfrace/blob/main/images/reward_parameter_distributions.png)
+
 #### 主要方法
 
 ##### `__init__(config: Dict, device: torch.device)`
@@ -74,9 +84,12 @@ RandomizeComponents 是 GIGAFLOW 项目中的随机参数采样模块，负责�
   - `device` (torch.device) - 计算设备
 - **说明**: 从配置中加载所有参数范围，初始化采样器
 
-##### `sample_all_parameters() -> Dict[str, torch.Tensor]`
-采样所有参数并返回字典
-- **返回**: `Dict[str, torch.Tensor]` - 包含所有采样参数的字典
+##### `sample_all_parameters(self, B: int = 1, M: int = 1) -> torch.Tensor`
+批量采样所有参数并返回张量
+- **参数**: 
+  - `B` (int) - 批量大小，默认为1
+  - `M` (int) - 智能体数，默认为1
+- **返回**: `torch.Tensor` - 形状为 (B, M, 10) 的reward系数张量
 - **参数包括**: delta_goal, collision_alpha, boundary_alpha, comfort_alpha, l_align_alpha, vel_align_alpha, l_center_alpha, center_bias_alpha, reverse_alpha, stop_line_alpha
 
 ##### 其他采样方法
@@ -96,6 +109,8 @@ RandomizeComponents 是 GIGAFLOW 项目中的随机参数采样模块，负责�
 **功能**: 批量车辆参数采样器，用于world_init中多辆车的批量采样
 
 **说明**: 支持批量采样车辆长度、宽度和轴距，并应用约束条件，确保车辆参数的物理合理性。
+
+![DrivingStyleSampler](https://github.com/HongfeiWan/Selfrace/blob/main/images/vehicle_parameter_distributions.png)
 
 #### 主要方法
 
@@ -189,12 +204,21 @@ c_throttle, c_steer = style_sampler.sample_driving_style(100)
 
 # 奖励参数采样
 reward_sampler = RewardParameterSampler(config, device)
-reward_params = reward_sampler.sample_all_parameters()
+reward_params = reward_sampler.sample_all_parameters(B=10, M=5)  # 批量采样
 
 # 车辆参数采样
 vehicle_sampler = VehicleParameterSampler(config, device)
 vehicle_params = vehicle_sampler.sample_batch_vehicle_parameters(50)
 ```
+
+## 运行测试
+
+要运行模块测试，直接执行：
+```bash
+cd simulator
+python randomize_components.py
+```
+当前默认运行 `test_driving_style_sampler()` 测试。要运行其他测试，需要取消注释相应的测试函数调用。
 
 ## 相关链接
 
