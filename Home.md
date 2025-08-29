@@ -26,7 +26,7 @@ Selfrace是一个基于深度强化学习的自动驾驶系统，专注于多智
 
 ### 开发指南
 - [API参考](API-Reference) - 详细的API文档
-- [配置指南](Configuration-Guide) - 配置文件说明
+- [配置指南](Configuration-Guide) - default_config配置文件说明
 - [测试指南](Testing-Guide) - 模块测试方法
 - [部署指南](Deployment-Guide) - 系统部署说明
 
