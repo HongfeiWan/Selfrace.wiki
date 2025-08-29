@@ -15,21 +15,25 @@ ObservationGenerator 是 GIGAFLOW 项目中的观测生成模块，负责为批�
 ## 核心功能
 
 ### 观测生成
+
 - 为每个智能体生成局部观测向量
 - 包含自身状态、邻居特征、地图信息
 - 支持批量化的观测生成
 
 ### 邻居检测
+
 - 为每个智能体找到最近的K个邻居
 - 完全向量化的邻居检测算法
 - 支持视野范围限制
 
 ### 坐标转换
+
 - 将世界坐标系下的特征转换到每个智能体的局部坐标系
 - 实现旋转和平移变换
 - 支持批量化的坐标转换
 
 ### 地图特征提取
+
 - 提取附近的车道航点和边界点
 - 将地图特征转换到局部坐标系
 - 支持可配置的特征数量
@@ -39,7 +43,9 @@ ObservationGenerator 是 GIGAFLOW 项目中的观测生成模块，负责为批�
 ### 初始化方法
 
 #### `__init__(road_network: RoadNetwork, config: Dict, device: torch.device)`
+
 初始化观测生成器
+
 - **参数**: 
   - `road_network` (RoadNetwork) - 道路网络对象，包含地图几何信息
   - `config` (Dict) - 包含观测参数的配置字典
@@ -49,7 +55,9 @@ ObservationGenerator 是 GIGAFLOW 项目中的观测生成模块，负责为批�
 ### 核心生成方法
 
 #### `generate(agents_state: torch.Tensor) -> torch.Tensor`
+
 为所有环境中的所有智能体生成一批观测
+
 - **参数**: `agents_state` (torch.Tensor) - 全局状态张量 (B, M, 7)
   - B: 批次大小 (batch size)
   - M: 智能体数量
@@ -63,7 +71,9 @@ ObservationGenerator 是 GIGAFLOW 项目中的观测生成模块，负责为批�
 ### 邻居检测方法
 
 #### `_get_nearest_neighbors(agents_state: torch.Tensor) -> torch.Tensor`
+
 为每个智能体找到最近的K个邻居，完全向量化版本
+
 - **参数**: `agents_state` (torch.Tensor) - 智能体状态张量 (B, M, 7)
 - **返回**: `torch.Tensor` - 邻居状态张量 (B, M, K, 7)
 - **算法说明**:
@@ -78,7 +88,9 @@ ObservationGenerator 是 GIGAFLOW 项目中的观测生成模块，负责为批�
 ### 地图特征提取方法
 
 #### `_get_nearby_global_points(agents_state: torch.Tensor, source_points: torch.Tensor, num_points: int) -> torch.Tensor`
+
 为所有智能体从全局点集中找到k个最近的点
+
 - **参数**: 
   - `agents_state` (torch.Tensor) - 智能体状态张量 (B, M, 7)
   - `source_points` (torch.Tensor) - 源点集 (如车道航点或边界点)
@@ -92,7 +104,9 @@ ObservationGenerator 是 GIGAFLOW 项目中的观测生成模块，负责为批�
 ### 坐标转换方法
 
 #### `_world_to_ego_centric(ego_states, neighbor_states, w_lanes_world, w_boundaries_world)`
+
 将世界坐标系下的特征转换到每个智能体的局部坐标系
+
 - **参数**: 
   - `ego_states` (torch.Tensor) - 智能体状态 (B, M, 7)
   - `neighbor_states` (torch.Tensor) - 邻居状态 (B, M, K, 7)
@@ -107,15 +121,20 @@ ObservationGenerator 是 GIGAFLOW 项目中的观测生成模块，负责为批�
 ### 维度计算方法
 
 #### `get_observation_dim() -> int`
+
 计算观测向量的总维度
+
 - **返回**: `int` - 观测向量的总维度
+
 - **计算方式**:
+
   ```python
   total_dim = local_state_dim + 
               (num_neighbors * neighbor_feature_dim) + 
               (num_w_lanes * waypoint_feature_dim) + 
               (num_w_boundaries * boundary_feature_dim)
   ```
+
 - **说明**: 动态计算观测维度，支持不同配置下的维度变化
 
 ## 数据结构
@@ -123,6 +142,7 @@ ObservationGenerator 是 GIGAFLOW 项目中的观测生成模块，负责为批�
 ObservationGenerator 模块包含以下主要变量及其内容：
 
 ### 配置参数
+
 - `self.num_neighbors` (int): 邻居数量，默认为1
 - `self.num_w_lanes` (int): 车道航点数量，默认为25
 - `self.num_w_boundaries` (int): 边界点数量，默认为26
@@ -133,6 +153,7 @@ ObservationGenerator 模块包含以下主要变量及其内容：
 - `self.boundary_feature_dim` (int): 边界特征维度，默认为2 (dx, dy)
 
 ### 对象引用
+
 - `self.road_network` (RoadNetwork): 道路网络对象
 - `self.config` (Dict): 配置字典
 - `self.device` (torch.device): 计算设备
@@ -142,8 +163,10 @@ ObservationGenerator 模块包含以下主要变量及其内容：
 观测向量包含以下四个主要部分：
 
 ### 1. 智能体状态 (agents_state)
+
 **维度**: (B, M, 7)
 **内容**: 智能体自身的全局状态信息
+
 - `[0]`: x - 全局x坐标
 - `[1]`: y - 全局y坐标
 - `[2]`: yaw - 朝向角度（弧度）
@@ -153,8 +176,10 @@ ObservationGenerator 模块包含以下主要变量及其内容：
 - `[6]`: active - 活跃状态 (0或1)
 
 ### 2. 邻居特征 (neighbors)
+
 **维度**: (B, M, K, 7)
 **内容**: 附近智能体的相对位置、速度、长度、宽度、活跃状态
+
 - `[0]`: dx - 相对于ego的x方向位置
 - `[1]`: dy - 相对于ego的y方向位置
 - `[2]`: vx - 相对于ego的x方向速度
@@ -164,20 +189,25 @@ ObservationGenerator 模块包含以下主要变量及其内容：
 - `[6]`: active - 邻居活跃状态 (0或1)
 
 ### 3. 车道航点 (w_lanes)
+
 **维度**: (B, M, N_lanes, 2)
 **内容**: 附近车道航点的相对位置
+
 - `[0]`: dx - 相对于ego的x方向位置
 - `[1]`: dy - 相对于ego的y方向位置
 
 ### 4. 边界点 (w_boundaries)
+
 **维度**: (B, M, N_boundaries, 2)
 **内容**: 附近道路边界点的相对位置
+
 - `[0]`: dx - 相对于ego的x方向位置
 - `[1]`: dy - 相对于ego的y方向位置
 
 ## 坐标转换系统
 
 ### 坐标系定义
+
 - **世界坐标系 (World Coordinate System)**: 全局坐标系，所有智能体和地图元素的绝对位置
 - **Ego坐标系 (Ego-centric Coordinate System)**: 以每个智能体为中心的局部坐标系
   - X轴: 智能体前进方向
@@ -186,6 +216,7 @@ ObservationGenerator 模块包含以下主要变量及其内容：
 ### 坐标转换过程
 
 #### 旋转矩阵构建
+
 ```python
 # 标准2D旋转矩阵，用于行向量乘法
 cos_yaw, sin_yaw = torch.cos(ego_yaw), torch.sin(ego_yaw)
@@ -196,6 +227,7 @@ rot_matrix = torch.stack([
 ```
 
 #### 批量坐标转换
+
 ```python
 def batch_rotate(points_world, ego_pos, rot_matrix):
     # points_world: (B, M, N, 2), ego_pos: (B, M, 2), rot_matrix: (B, M, 2, 2)
@@ -205,7 +237,9 @@ def batch_rotate(points_world, ego_pos, rot_matrix):
 ```
 
 #### 邻居状态转换
+
 对于每个邻居智能体，需要转换：
+
 1. **位置转换**: 相对位置从世界坐标转换到ego坐标
 2. **速度转换**: 世界坐标系下的速度分量转换到ego坐标系
 3. **尺寸转换**: 长度和宽度直接保持原值
@@ -251,6 +285,7 @@ def get_observation_dim(self) -> int:
 ```
 
 **优势**:
+
 - **灵活性**: 可以根据配置自动调整网络输入维度
 - **一致性**: 确保训练代码和观测生成器使用相同的维度
 - **可维护性**: 修改配置时不需要手动更新硬编码的维度值
@@ -293,16 +328,19 @@ print(f"观测维度: {obs_dim}")
 ## 性能优化
 
 ### GPU并行计算
+
 - 所有计算都在GPU上进行
 - 完全向量化的操作，避免Python循环
 - 高效的张量操作和内存管理
 
 ### 内存优化
+
 - 避免不必要的中间张量创建
 - 使用就地操作减少内存占用
 - 批量处理减少函数调用开销
 
 ### 算法优化
+
 - 使用 `torch.cdist` 进行高效的批量距离计算
 - 使用 `torch.topk` 进行高效的最近邻选择
 - 使用高级索引进行高效的状态收集
@@ -312,6 +350,7 @@ print(f"观测维度: {obs_dim}")
 模块包含完整的测试功能，可以独立运行：
 
 **测试功能包括**:
+
 - 地图数据加载和验证
 - 随机车辆位置生成
 - 观测生成和验证
@@ -322,6 +361,7 @@ print(f"观测维度: {obs_dim}")
 - 可视化功能（包括车辆绘制、观测可视化等）
 
 **可视化输出**:
+
 - 道路网络地图显示
 - 车辆位置和朝向的可视化
 - 观测结果的可视化（车道航点、边界点、邻居位置等）
@@ -332,12 +372,14 @@ print(f"观测维度: {obs_dim}")
 ## 配置参数
 
 ### 观测参数
+
 - `num_neighbors`: 邻居数量，影响观测向量的维度
 - `num_w_lanes`: 车道航点数量，影响地图特征维度
 - `num_w_boundaries`: 边界点数量，影响边界特征维度
 - `horizon`: 视野范围，影响邻居检测的距离阈值
 
 ### 性能参数
+
 - 批量大小：影响GPU内存使用和计算效率
 - 智能体数量：影响并行计算的规模
 

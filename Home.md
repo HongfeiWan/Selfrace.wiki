@@ -25,7 +25,7 @@ Selfrace是一个基于深度强化学习的自动驾驶系统，专注于多智
 - [Dynamics](Dynamics) - 车辆动力学与离散动作模块
 - [Goals](Goals) - 路径规划模块
 - [Collision](Collision) - 碰撞检测模块
-- [ObservationGenerator](ObservationGenerator) - 观测生成模块
+- [Observation](Observation) - 观测生成模块
 
 
 ### 开发指南
